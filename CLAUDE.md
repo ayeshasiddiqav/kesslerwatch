@@ -42,6 +42,7 @@ Hackathon prototype (24h). Goal: a working, impressive demo, not production. Pre
 - Space weather: NOAA SWPC JSON (F10.7, Kp; cached 30 min) and the 27-day outlook text `https://services.swpc.noaa.gov/text/27-day-outlook.txt` (F10.7 / Ap per day, issued weekly; cached 6 h).
 - "Active" Indian payloads = listed in CelesTrak's `active` group (Space-Track has no operational status).
 - Space-Track CDMs: not used.
+- Starlink Space Safety Platform: `https://space-safety.starlink.com/api/v1`. Integrated via mTLS (`client.crt` and `client.key`). Retrieves Conjunction Data Messages (`GET /api/v1/cdm/:id` with `Accept: text/plain` for CCSDS KVN or `application/json`), extracts relative geometry, covariance $\sigma_{RTN}$, miss distance, and $P_c$, and evaluates Go/No-Go decisions and AI risk scoring in KesslerWatch.
 - AI risk model training data: ESA Kelvins Collision Avoidance Challenge CDMs (2015–2019), `backend/data/kelvins/kelvins_competition_data/` (train_data/train_data.csv; official test inputs test_data.csv + labels test_data_private.csv `true_risk`). Gitignored. https://kelvins.esa.int/collision-avoidance-challenge/ · paper arXiv:2008.03069.
   Split 60/20/20 by event (train / validation for every choice: class weighting, radial input, ≥95%-recall threshold / held-out test). KPIs in metrics.json `kpis`.
   Kelvins task: target = `risk` (log10) of the event's last CDM; inputs only CDMs with time_to_tca ≥ 2 d; high-risk = final risk ≥ −6. Official score L = MSE_HR / F2, MSE on true-high-risk events with predictions clipped below at −6 (reproduces the published latest-risk baseline 0.694 exactly).
@@ -91,6 +92,12 @@ Hackathon prototype (24h). Goal: a working, impressive demo, not production. Pre
   False-alert guard (sentinel.guard_step, also used by replay): NEW = AI early flag only; WATCH = decision WATCH/MONITOR or GO awaiting confirmation; CONFIRMED GO = GO AND (GO threshold on 2 consecutive data updates OR Pc ≥ 1e-4 AND AI final risk ≥ 1e-4); TLE > 3 d caps at WATCH ("stale data"); RESOLVED = below every threshold, left the screen, or TCA passed. A data update = either TLE epoch changed. Same pair with TCA within ±10 min = same alert.
   Replay: a random ESA Kelvins official-test event with final risk ≥ 1e-6 and ≥ 6 CDMs, one CDM every 4 s, Pc = 10^risk, σ from the CDM sigmas; final CDM (test_data_private.csv) revealed at the end. Banner always: "REPLAY — ESA historical event (anonymised, 2015–2019). Not live."
 - GET  /model/metrics → backend/models/metrics.json: dataset, split, thresholds, results {holdout, official_test} × {baseline, full, live} (brier, roc_auc, precision, recall, f1, f2, false_alert_rate, mse_log_risk, mse_high_risk, official_score, …), bootstrap intervals, calibration, importance, feature_mapping, verdict. 404 if untrained.
+- GET  /starlink/status → {configured, base_url, cert_found, key_found, cert_path, key_path, sample_cdms, documentation, onboarding_email}
+- GET  /starlink/samples → [{id, title, summary, filename}]
+- GET  /starlink/cdm/{id}?accept=text/plain&force_refresh=false → {cdm_id, source, content_type, parsed, evaluation {conjunction, decision, ai_risk, hours_to_tca, maneuver_possible}, raw_text}
+- GET  /starlink/cdm/{id}/raw → raw CCSDS KVN text response matching curl --key client.key --cert client.crt -L -X GET 'https://space-safety.starlink.com/api/v1/cdm/:id' -H 'Accept: text/plain'
+- POST /starlink/cdm/parse → {raw_text: str} parses and evaluates any CCSDS CDM text on the fly
+- POST /starlink/test-connection → tests mTLS handshake and connectivity with space-safety.starlink.com
 
 ## Physics rules (do not deviate)
 - Units: km, km/s, seconds, UTC. Convert to m/s only for display of delta-v.

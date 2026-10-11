@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   description: "Space debris conjunction and re-entry risk",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${newsreader.variable} ${hanken.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>

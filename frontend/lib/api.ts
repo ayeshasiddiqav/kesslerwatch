@@ -37,6 +37,7 @@ export interface CatalogStatus {
   catalog: { source: string; fetched_utc: string; type_source: "official" | "inferred"; note: string | null };
   spacetrack_configured: boolean;
   n2yo_configured: boolean;
+  starlink_configured?: boolean;
   default_observer: { lat: number; lon: number; alt_m: number; name: string };
 }
 
@@ -855,3 +856,100 @@ export const startReplay = () => sendJson<ReplayState>("POST", "/sentinel/replay
 export const stopReplay = () => sendJson<ReplayState>("DELETE", "/sentinel/replay");
 export const fetchReplay = () => getJson<ReplayState>("/sentinel/replay");
 export const SENTINEL_STREAM_URL = `${API_URL}/sentinel/stream`;
+
+// --------------------------------------------------------------------------- Starlink Space Safety API
+
+export interface StarlinkStatus {
+  configured: boolean;
+  base_url: string;
+  cert_path: string | null;
+  key_path: string | null;
+  cert_found: boolean;
+  key_found: boolean;
+  sample_cdms: string[];
+  documentation: string;
+  onboarding_email: string;
+}
+
+export interface StarlinkSample {
+  id: string;
+  title: string;
+  summary: string;
+  filename: string;
+}
+
+export interface StarlinkObject {
+  name: string;
+  norad: number | null;
+  object_type: OfficialType;
+  int_designator: string;
+  operator: string;
+  operator_email: string;
+  maneuverable: "YES" | "NO" | "UNKNOWN";
+  ref_frame: string;
+  ephemeris_name: string;
+  position_km: { x: number; y: number; z: number };
+  velocity_kms: { x: number; y: number; z: number };
+  sigma_rtn_km: { radial: number; in_track: number; cross_track: number };
+  sigma_km: number;
+}
+
+export interface StarlinkParsedCdm {
+  cdm_id: string;
+  format: string;
+  originator: string;
+  creation_date: string;
+  tca_utc: string;
+  miss_distance_m: number;
+  miss_distance_km: number;
+  relative_speed_ms: number;
+  relative_speed_kms: number;
+  collision_probability: number;
+  collision_probability_method: string;
+  relative_position_rtn_km: { radial: number; in_track: number; cross_track: number };
+  combined_sigma_km: number;
+  object1: StarlinkObject;
+  object2: StarlinkObject;
+  comments: string[];
+  raw_text: string;
+}
+
+export interface StarlinkCdmResponse {
+  cdm_id: string;
+  source: "live" | "cache" | "sample" | "manual_parse";
+  content_type: string;
+  parsed: StarlinkParsedCdm;
+  evaluation: {
+    conjunction: Conjunction;
+    decision?: Decision;
+    ai_risk: {
+      ai_p_high?: number;
+      ai_log10_risk?: number;
+      ai_in_domain?: boolean;
+      ai_threshold?: number;
+      ai_contributions?: Record<string, number>;
+    };
+    hours_to_tca: number | null;
+    maneuver_possible: boolean;
+  };
+  raw_text: string;
+}
+
+export interface StarlinkConnectionTest {
+  connected: boolean;
+  status_code: number | null;
+  latency_ms?: number;
+  message: string;
+  cert_path?: string;
+  key_path?: string;
+  target_url: string;
+}
+
+export const fetchStarlinkStatus = () => getJson<StarlinkStatus>("/starlink/status");
+export const fetchStarlinkSamples = () => getJson<StarlinkSample[]>("/starlink/samples");
+export const fetchStarlinkCdm = (id: string, accept: string = "text/plain", forceRefresh: boolean = false) =>
+  getJson<StarlinkCdmResponse>(`/starlink/cdm/${encodeURIComponent(id)}?accept=${encodeURIComponent(accept)}&force_refresh=${forceRefresh}`);
+export const parseStarlinkCdm = (rawText: string) =>
+  sendJson<StarlinkCdmResponse>("POST", "/starlink/cdm/parse", { raw_text: rawText });
+export const testStarlinkConnection = () =>
+  sendJson<StarlinkConnectionTest>("POST", "/starlink/test-connection");

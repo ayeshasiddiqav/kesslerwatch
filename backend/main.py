@@ -15,7 +15,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import PlainTextResponse, StreamingResponse
 
 from pydantic import BaseModel, Field
 
@@ -25,6 +25,7 @@ import ml
 import orbit
 import risk
 import sentinel
+import starlink
 import watchlist
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -140,6 +141,7 @@ def status() -> dict:
         "catalog": meta,
         "spacetrack_configured": orbit.spacetrack_configured(),
         "n2yo_configured": orbit.n2yo_configured(),
+        "starlink_configured": starlink.starlink_configured(),
         "default_observer": {"lat": DEFAULT_LAT, "lon": DEFAULT_LON, "alt_m": DEFAULT_ALT_M, "name": DEFAULT_NAME},
     }
 
@@ -459,6 +461,82 @@ def sentinel_replay_state() -> dict:
 @app.delete("/sentinel/replay")
 def sentinel_replay_stop() -> dict:
     return sentinel.REPLAY.stop() or {"active": False}
+
+
+# --------------------------------------------------------------------------- Starlink Space Safety (mTLS)
+
+
+@app.get("/starlink/status")
+def starlink_status() -> dict:
+    """Starlink Space Safety mTLS credentials, endpoints, and sample CDMs."""
+    return starlink.get_config_status()
+
+
+@app.get("/starlink/samples")
+def starlink_samples() -> list[dict]:
+    """Pre-loaded sample Starlink Conjunction Data Messages (KVN format) for demonstration and offline testing."""
+    return starlink.list_samples()
+
+
+@app.get("/starlink/cdm/{cdm_id}")
+def starlink_cdm(
+    cdm_id: str,
+    accept: str = Query("text/plain", description="Accept header: 'text/plain' (KVN) or 'application/json'"),
+    force_refresh: bool = Query(False, description="Bypass cache and query live Starlink platform"),
+) -> dict:
+    """Retrieve and parse a Conjunction Data Message (CDM) from Starlink Space Safety platform via mTLS.
+    
+    Accepts CDM ID or sample ID (e.g. starlink-4892-cosmos-deb).
+    Returns parsed structured fields, telemetry, covariance, AI risk scoring, and Go / No-Go decision.
+    """
+    try:
+        return starlink.get_full_starlink_cdm(cdm_id, accept=accept, force_refresh=force_refresh, catalog_lookup=resolve_object)
+    except starlink.StarlinkApiError as e:
+        raise HTTPException(e.status_code, e.message) from None
+
+
+@app.get("/starlink/cdm/{cdm_id}/raw", response_class=PlainTextResponse)
+def starlink_cdm_raw(
+    cdm_id: str,
+    accept: str = Query("text/plain", description="Accept header: 'text/plain' (KVN) or 'application/json'"),
+    force_refresh: bool = Query(False),
+) -> PlainTextResponse:
+    """Raw text/plain response directly matching:
+    curl --key client.key --cert client.crt -L -X GET 'https://space-safety.starlink.com/api/v1/cdm/:id' -H 'Accept: text/plain'
+    """
+    try:
+        raw_text, _, content_type = starlink.fetch_starlink_cdm_raw(cdm_id, accept=accept, force_refresh=force_refresh)
+        return PlainTextResponse(raw_text, media_type=content_type)
+    except starlink.StarlinkApiError as e:
+        raise HTTPException(e.status_code, e.message) from None
+
+
+class CdmParseRequest(BaseModel):
+    raw_text: str = Field(description="Raw CCSDS CDM in KVN text format or JSON")
+
+
+@app.post("/starlink/cdm/parse")
+def starlink_cdm_parse(req: CdmParseRequest) -> dict:
+    """Parse and evaluate any CCSDS Conjunction Data Message (KVN or JSON) on the fly."""
+    if not req.raw_text.strip():
+        raise HTTPException(422, "raw_text cannot be empty.")
+    try:
+        parsed = starlink.parse_cdm(req.raw_text)
+        eval_result = starlink.evaluate_starlink_cdm(parsed, catalog_lookup=resolve_object)
+        return {
+            "source": "manual_parse",
+            "parsed": parsed,
+            "evaluation": eval_result,
+            "raw_text": req.raw_text,
+        }
+    except Exception as e:
+        raise HTTPException(422, f"Failed to parse CDM: {e}") from None
+
+
+@app.post("/starlink/test-connection")
+def starlink_test_connection() -> dict:
+    """Test mTLS handshake and connectivity with space-safety.starlink.com."""
+    return starlink.test_starlink_connection()
 
 
 @app.get("/health")

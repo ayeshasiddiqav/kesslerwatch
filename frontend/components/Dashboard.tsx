@@ -34,6 +34,7 @@ import { BrandLogo, LOGO_Y, logoHeight } from "./hud/BrandLogo";
 import { PILL_GAP, PILL_HEIGHT } from "./hud/EdgePanel";
 import { LeftPanel } from "./hud/LeftPanel";
 import { RightPanel, type ScreenParams, type ScreenState } from "./hud/RightPanel";
+import { StarlinkPanel } from "./hud/StarlinkPanel";
 import { TimeDock } from "./hud/TimeDock";
 import { TopNav, type CatalogStatus as LoadStatus, type Tab } from "./hud/TopNav";
 import type { Insets } from "./scene/CameraRig";
@@ -59,7 +60,7 @@ const LOGO_COMPACT = 160;
 const LOGO_MOBILE = 120;
 const NARROW_QUERY = "(max-width: 859px)";
 
-type RightPanelId = "screening" | "above" | null;
+type RightPanelId = "screening" | "above" | "starlink" | null;
 
 type Focus =
   | { kind: "conjunction"; c: Conjunction; at: number; tcaPoint: Vec3 | null }
@@ -372,7 +373,8 @@ export function Dashboard() {
   const belowLogo = Math.round(LOGO_Y + logoHeight(logoWidth) + 18);
   const rightTop = narrow ? belowLogo : RIGHT_TOP;
   const rightPill2 = rightTop + PILL_HEIGHT + PILL_GAP;
-  const rightPanelTop = rightPill2 + PILL_HEIGHT + PILL_GAP;
+  const rightPill3 = rightPill2 + PILL_HEIGHT + PILL_GAP;
+  const rightPanelTop = rightPill3 + PILL_HEIGHT + PILL_GAP;
 
   // The globe is the focus: only the nav, the time dock and the screen edges are reserved.
   // Edge panels float over the scene when opened, so the globe keeps its full size.
@@ -469,6 +471,16 @@ export function Dashboard() {
             onToggle={() => toggleRight("above")}
             top={rightPill2}
             panelTop={rightPanelTop}
+          />
+          <StarlinkPanel
+            open={rightOpen === "starlink"}
+            onToggle={() => toggleRight("starlink")}
+            top={rightPill3}
+            panelTop={rightPanelTop}
+            now={now}
+            byNorad={byNorad}
+            onFocusConjunction={(c) => void focusConjunction(c)}
+            onInspectObject={lookup}
           />
           <TimeDock style={{ left: insets.left, right: insets.right }} overview={overview} onOverview={setOverview} />
           {focus && (
