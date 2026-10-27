@@ -1,0 +1,49 @@
+# Secrets
+.env
+.env*
+!backend/.env.example
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime data and caches
+.cache/
+backend/data/
+backend/cache/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs and temp files
+*.log
+*.tmp
+*.bak
+*.old
+
+# Local notes and design files
+CLAUDE.md
+**/CLAUDE.md
+.claude/
+AGENTS.md
+**/AGENTS.md
+design/
