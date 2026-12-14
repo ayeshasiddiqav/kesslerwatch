@@ -1,16 +1,21 @@
 # KesslerWatch
 
-**Real-time space debris tracking, collision-risk screening and avoidance planning for the full public satellite catalog.**
+**Every close approach, caught days ahead.**
 
-🏆 Winner, 1st place at KLETECH Hackfest 2026, KLE Technological University, Hubballi (October 2026).
+A real-time space debris tracking and collision-avoidance platform that screens the full public satellite catalog, predicts collision risk with AI, and plans the cheapest safe manoeuvre.
 
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688?logo=fastapi&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Three.js](https://img.shields.io/badge/Three.js-r186-000000?logo=threedotjs&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-F7931E?logo=scikitlearn&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+> 🏆 **Winner, 1st place** at KLETECH Hackfest 2026, KLE Technological University, Hubballi (October 2026).
+
+![Python](https://img.shields.io/badge/Python-backend-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-frontend-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-UI-61DAFB?logo=react&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-3D_globe-000000?logo=threedotjs&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-AI_model-F7931E?logo=scikitlearn&logoColor=white)
+![SGP4](https://img.shields.io/badge/SGP4-orbit_propagation-5C6BC0)
+![SQLite](https://img.shields.io/badge/SQLite-database-003B57?logo=sqlite&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-alerts-26A5E4?logo=telegram&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-yellow)
 
 KesslerWatch propagates ~32,000 tracked objects with SGP4, screens protected satellites against the whole catalog for close approaches, estimates collision probability, and recommends the smallest along-track burn that brings the risk down. An AI model trained on ESA's Kelvins Collision Avoidance Challenge data gives an early warning days before the time of closest approach (TCA), and a physics check confirms it before anything is recommended. Built for Hackfest PS 1C.
 
