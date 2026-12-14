@@ -2,6 +2,8 @@
 
 **Real-time space debris tracking, collision-risk screening and avoidance planning for the full public satellite catalog.**
 
+🏆 Winner, 1st place at KLETECH Hackfest 2026, KLE Technological University, Hubballi (October 2026).
+
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688?logo=fastapi&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
